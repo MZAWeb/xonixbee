@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bee Field</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(180deg, #87CEEB 0%, #98D4EE 30%, #B8E4F0 60%, #90C695 85%, #6B8E4E 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Nunito', sans-serif;
+            color: #4a3728;
+            overflow: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(ellipse at 20% 15%, rgba(255, 255, 200, 0.4) 0%, transparent 30%),
+                radial-gradient(ellipse at 80% 10%, rgba(255, 255, 255, 0.2) 0%, transparent 25%);
+            pointer-events: none;
+        }
+        /* Floating clouds */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 5%;
+            left: -10%;
+            width: 200px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50px;
+            box-shadow:
+                100px 20px 0 10px rgba(255, 255, 255, 0.7),
+                250px -10px 0 20px rgba(255, 255, 255, 0.6),
+                400px 30px 0 15px rgba(255, 255, 255, 0.7),
+                600px 10px 0 25px rgba(255, 255, 255, 0.6);
+            animation: clouds 60s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes clouds {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(300px); }
+        }
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            padding: 25px 30px;
+            background: linear-gradient(145deg, #8B7355 0%, #6B5344 100%);
+            border-radius: 20px;
+            border: 4px solid #5D4632;
+            box-shadow:
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 2px 4px rgba(255, 255, 255, 0.1),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.2);
+        }
+        #title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 42px;
+            letter-spacing: 3px;
+            color: #FFD93D;
+            text-shadow:
+                3px 3px 0 #8B6914,
+                -1px -1px 0 #FFF3B0,
+                0 0 20px rgba(255, 217, 61, 0.5);
+            margin-bottom: 5px;
+            position: relative;
+        }
+        #title::before {
+            content: '🐝';
+            position: absolute;
+            left: -50px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 32px;
+            animation: flyBee 2s ease-in-out infinite;
+        }
+        #title::after {
+            content: '🌻';
+            position: absolute;
+            right: -45px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 28px;
+        }
+        @keyframes flyBee {
+            0%, 100% { transform: translateY(-50%) rotate(-5deg); }
+            50% { transform: translateY(-60%) rotate(5deg); }
+        }
+        #ui {
+            display: flex;
+            gap: 15px;
+            font-size: 14px;
+            width: 100%;
+            justify-content: center;
+        }
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 18px;
+            background: linear-gradient(145deg, #FFF8DC 0%, #F5DEB3 100%);
+            border-radius: 12px;
+            border: 2px solid #D4A574;
+            min-width: 85px;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+        }
+        .stat-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .stat-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #8B7355;
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+        .stat-value {
+            font-family: 'Fredoka One', cursive;
+            font-size: 22px;
+            font-weight: 400;
+        }
+        #level-val { color: #4A7C23; }
+        #score-val { color: #DAA520; }
+        #lives-val { color: #CD853F; }
+
+        .stat-box.lives .stat-value {
+            display: flex;
+            gap: 6px;
+        }
+        .life-icon {
+            width: 18px;
+            height: 22px;
+            background: linear-gradient(180deg, #FFD700 0%, #FFA500 50%, #FF8C00 100%);
+            border-radius: 3px 3px 8px 8px;
+            box-shadow:
+                0 2px 4px rgba(0, 0, 0, 0.2),
+                inset 0 2px 4px rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .life-icon::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 6px;
+            background: #8B4513;
+            border-radius: 2px 2px 0 0;
+        }
+        .life-icon.lost {
+            background: linear-gradient(180deg, #A0A0A0 0%, #808080 50%, #606060 100%);
+            box-shadow: none;
+            opacity: 0.5;
+        }
+        .life-icon.lost::before {
+            background: #505050;
+        }
+
+        #progress-container {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        #progress-bar {
+            flex: 1;
+            height: 14px;
+            background: linear-gradient(180deg, #8B7355 0%, #6B5344 100%);
+            border-radius: 7px;
+            overflow: hidden;
+            border: 2px solid #5D4632;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        #progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #FFD700, #FFA500, #FF8C00);
+            border-radius: 5px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(255, 165, 0, 0.5);
+            position: relative;
+        }
+        #progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 50%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, transparent 100%);
+            border-radius: 5px 5px 0 0;
+        }
+        #progress-text {
+            font-family: 'Fredoka One', cursive;
+            font-size: 14px;
+            color: #FFF8DC;
+            min-width: 70px;
+            text-align: right;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        #progress-goal {
+            font-size: 11px;
+            color: #D4A574;
+        }
+
+        #canvas-container {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow:
+                0 0 0 4px #5D4632,
+                0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+        #canvas {
+            display: block;
+        }
+        #canvas-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.05) 0%,
+                transparent 30%,
+                transparent 70%,
+                rgba(0, 0, 0, 0.05) 100%
+            );
+        }
+        #scanlines {
+            display: none;
+        }
+
+        #message {
+            font-family: 'Fredoka One', cursive;
+            font-size: 18px;
+            height: 28px;
+            color: #FFD93D;
+            text-shadow:
+                2px 2px 0 #8B6914,
+                0 0 10px rgba(255, 217, 61, 0.5);
+            letter-spacing: 1px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        #message:empty {
+            animation: none;
+        }
+
+        #instructions {
+            font-size: 12px;
+            color: #D4A574;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+        #instructions span {
+            color: #FFF8DC;
+            padding: 3px 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 5px;
+            margin: 0 3px;
+            font-weight: 700;
+        }
+
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+
+        .flash {
+            animation: flash 0.3s ease-out;
+        }
+        @keyframes flash {
+            0% { filter: brightness(1.5) saturate(1.2); }
+            100% { filter: brightness(1) saturate(1); }
+        }
+
+        .level-up {
+            animation: levelUp 0.6s ease-out;
+        }
+        @keyframes levelUp {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); filter: brightness(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        /* BRUTAL STUNG ANIMATION */
+        .stung-container {
+            animation: containerStung 0.8s ease-out;
+        }
+        @keyframes containerStung {
+            0% { transform: scale(1) rotate(0deg); }
+            10% { transform: scale(1.02) rotate(-1deg); }
+            20% { transform: scale(0.98) rotate(1deg); }
+            30% { transform: scale(1.01) rotate(-0.5deg); }
+            40% { transform: scale(0.99) rotate(0.5deg); }
+            50% { transform: scale(1); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .stung {
+            animation: stungCanvas 0.8s ease-out;
+        }
+        @keyframes stungCanvas {
+            0% {
+                filter: none;
+                transform: scale(1);
+            }
+            5% {
+                filter: brightness(3) saturate(0);
+                transform: scale(1.02);
+            }
+            10% {
+                filter: brightness(0.3) saturate(2) hue-rotate(-30deg);
+                transform: scale(0.98);
+            }
+            15% {
+                filter: brightness(2) saturate(0.5) sepia(1) hue-rotate(-50deg);
+                transform: scale(1.01);
+            }
+            25% {
+                filter: brightness(0.5) contrast(2) saturate(3) hue-rotate(-40deg);
+                transform: scale(0.99);
+            }
+            35% {
+                filter: brightness(1.5) sepia(0.8) hue-rotate(-30deg);
+                transform: scale(1);
+            }
+            50% {
+                filter: brightness(0.8) sepia(0.5) hue-rotate(-20deg);
+            }
+            75% {
+                filter: brightness(1) sepia(0.2);
+            }
+            100% {
+                filter: none;
+                transform: scale(1);
+            }
+        }
+
+        /* Red vignette overlay */
+        #sting-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            opacity: 0;
+            background: radial-gradient(ellipse at center, transparent 0%, transparent 40%, rgba(255, 0, 0, 0.9) 100%);
+            z-index: 100;
+        }
+        #sting-overlay.active {
+            animation: stingVignette 0.8s ease-out;
+        }
+        @keyframes stingVignette {
+            0% { opacity: 0; }
+            10% { opacity: 1; }
+            20% { opacity: 0.3; }
+            30% { opacity: 0.9; }
+            40% { opacity: 0.2; }
+            50% { opacity: 0.7; }
+            70% { opacity: 0.3; }
+            100% { opacity: 0; }
+        }
+
+        /* Sting flash overlay */
+        #sting-flash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            opacity: 0;
+            background: #ff0000;
+            z-index: 99;
+            mix-blend-mode: overlay;
+        }
+        #sting-flash.active {
+            animation: stingFlash 0.6s ease-out;
+        }
+        @keyframes stingFlash {
+            0% { opacity: 0; background: #ffffff; }
+            5% { opacity: 1; background: #ffffff; }
+            15% { opacity: 0.8; background: #ff0000; }
+            25% { opacity: 0.3; background: #ff4400; }
+            35% { opacity: 0.7; background: #ff0000; }
+            50% { opacity: 0.2; background: #ff2200; }
+            100% { opacity: 0; }
+        }
+
+        /* Pulsing red border when stung */
+        .stung-border {
+            animation: stungBorder 0.8s ease-out !important;
+            box-shadow:
+                0 0 0 4px #ff0000,
+                0 0 60px rgba(255, 0, 0, 0.8),
+                0 0 100px rgba(255, 0, 0, 0.6),
+                inset 0 0 60px rgba(255, 0, 0, 0.4) !important;
+        }
+        @keyframes stungBorder {
+            0% {
+                box-shadow: 0 0 0 4px #5D4632, 0 8px 24px rgba(0,0,0,0.3);
+            }
+            10% {
+                box-shadow:
+                    0 0 0 8px #ff0000,
+                    0 0 80px rgba(255, 0, 0, 1),
+                    0 0 150px rgba(255, 0, 0, 0.8),
+                    inset 0 0 100px rgba(255, 0, 0, 0.6);
+            }
+            20% {
+                box-shadow:
+                    0 0 0 4px #ff4400,
+                    0 0 40px rgba(255, 68, 0, 0.6);
+            }
+            35% {
+                box-shadow:
+                    0 0 0 6px #ff0000,
+                    0 0 60px rgba(255, 0, 0, 0.8),
+                    0 0 100px rgba(255, 0, 0, 0.5);
+            }
+            50% {
+                box-shadow:
+                    0 0 0 3px #ff2200,
+                    0 0 30px rgba(255, 34, 0, 0.4);
+            }
+            100% {
+                box-shadow: 0 0 0 4px #5D4632, 0 8px 24px rgba(0,0,0,0.3);
+            }
+        }
+
+        /* Screen crack effect */
+        #crack-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 101;
+            background:
+                linear-gradient(45deg, transparent 48%, rgba(255,255,255,0.8) 49%, rgba(255,255,255,0.8) 51%, transparent 52%),
+                linear-gradient(-45deg, transparent 48%, rgba(255,255,255,0.6) 49%, rgba(255,255,255,0.6) 51%, transparent 52%),
+                linear-gradient(90deg, transparent 48%, rgba(255,255,255,0.4) 49%, rgba(255,255,255,0.4) 51%, transparent 52%);
+            background-size: 100% 100%;
+            background-position: center;
+        }
+        #crack-overlay.active {
+            animation: crackEffect 0.4s ease-out;
+        }
+        @keyframes crackEffect {
+            0% { opacity: 0; transform: scale(0.5); }
+            20% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.5); }
+        }
+
+        /* Violent shake for canvas */
+        .violent-shake {
+            animation: violentShake 0.6s ease-out;
+        }
+        @keyframes violentShake {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            5% { transform: translate(-15px, -10px) rotate(-2deg); }
+            10% { transform: translate(15px, 10px) rotate(2deg); }
+            15% { transform: translate(-12px, 8px) rotate(-1.5deg); }
+            20% { transform: translate(12px, -8px) rotate(1.5deg); }
+            25% { transform: translate(-10px, -6px) rotate(-1deg); }
+            30% { transform: translate(10px, 6px) rotate(1deg); }
+            35% { transform: translate(-8px, 5px) rotate(-0.5deg); }
+            40% { transform: translate(8px, -5px) rotate(0.5deg); }
+            50% { transform: translate(-5px, -3px) rotate(-0.3deg); }
+            60% { transform: translate(5px, 3px) rotate(0.3deg); }
+            70% { transform: translate(-3px, 2px) rotate(0deg); }
+            80% { transform: translate(3px, -2px) rotate(0deg); }
+            90% { transform: translate(-1px, 1px) rotate(0deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        /* Body flash for dramatic effect */
+        body.stung-body {
+            animation: bodyStung 0.8s ease-out;
+        }
+        @keyframes bodyStung {
+            0% { background-color: transparent; }
+            5% { background-color: rgba(255, 0, 0, 0.3); }
+            15% { background-color: rgba(255, 50, 0, 0.1); }
+            25% { background-color: rgba(255, 0, 0, 0.2); }
+            40% { background-color: rgba(255, 30, 0, 0.1); }
+            100% { background-color: transparent; }
+        }
+
+        /* Message shake when stung */
+        #message.sting-message {
+            animation: stingMessage 0.8s ease-out;
+            color: #ff0000 !important;
+            text-shadow:
+                0 0 10px #ff0000,
+                0 0 20px #ff0000,
+                0 0 30px #ff0000,
+                0 0 40px #ff0000 !important;
+        }
+        @keyframes stingMessage {
+            0%, 100% { transform: scale(1); }
+            10% { transform: scale(1.3) rotate(-2deg); }
+            20% { transform: scale(1.1) rotate(2deg); }
+            30% { transform: scale(1.2) rotate(-1deg); }
+            40% { transform: scale(1.05) rotate(1deg); }
+            50% { transform: scale(1.15); }
+        }
+
+        /* Honey jars shake */
+        .stat-box.lives.stung-lives {
+            animation: livesShake 0.6s ease-out;
+        }
+        @keyframes livesShake {
+            0%, 100% { transform: translateX(0); }
+            10% { transform: translateX(-5px) rotate(-5deg); }
+            20% { transform: translateX(5px) rotate(5deg); }
+            30% { transform: translateX(-4px) rotate(-3deg); }
+            40% { transform: translateX(4px) rotate(3deg); }
+            50% { transform: translateX(-2px) rotate(-1deg); }
+            60% { transform: translateX(2px) rotate(1deg); }
+        }
+
+        /* Chromatic aberration / RGB split effect */
+        #chromatic-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 102;
+            mix-blend-mode: screen;
+        }
+        #chromatic-overlay.active {
+            animation: chromaticAberration 0.5s ease-out;
+        }
+        @keyframes chromaticAberration {
+            0% { opacity: 0; }
+            10% {
+                opacity: 1;
+                box-shadow:
+                    -4px 0 0 rgba(255, 0, 0, 0.7),
+                    4px 0 0 rgba(0, 255, 255, 0.7);
+            }
+            20% {
+                box-shadow:
+                    4px 0 0 rgba(255, 0, 0, 0.5),
+                    -4px 0 0 rgba(0, 255, 255, 0.5);
+            }
+            30% {
+                box-shadow:
+                    -6px 2px 0 rgba(255, 0, 0, 0.6),
+                    6px -2px 0 rgba(0, 255, 255, 0.6);
+            }
+            50% {
+                opacity: 0.7;
+                box-shadow:
+                    -2px 0 0 rgba(255, 0, 0, 0.4),
+                    2px 0 0 rgba(0, 255, 255, 0.4);
+            }
+            100% {
+                opacity: 0;
+                box-shadow: none;
+            }
+        }
+
+        /* Glitch lines effect */
+        #glitch-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 103;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent 0px,
+                transparent 2px,
+                rgba(255, 0, 0, 0.1) 2px,
+                rgba(255, 0, 0, 0.1) 4px
+            );
+        }
+        #glitch-overlay.active {
+            animation: glitchLines 0.6s steps(10) forwards;
+        }
+        @keyframes glitchLines {
+            0% { opacity: 0; transform: translateX(0); }
+            10% { opacity: 1; transform: translateX(-10px); }
+            20% { transform: translateX(8px); clip-path: inset(20% 0 30% 0); }
+            30% { transform: translateX(-5px); clip-path: inset(50% 0 10% 0); }
+            40% { transform: translateX(12px); clip-path: inset(10% 0 60% 0); }
+            50% { transform: translateX(-8px); clip-path: inset(40% 0 20% 0); }
+            60% { transform: translateX(3px); clip-path: inset(70% 0 5% 0); }
+            70% { opacity: 0.5; transform: translateX(-2px); clip-path: none; }
+            100% { opacity: 0; transform: translateX(0); }
+        }
+
+        /* Pain pulse border */
+        #pain-border {
+            position: absolute;
+            top: -8px;
+            left: -8px;
+            right: -8px;
+            bottom: -8px;
+            pointer-events: none;
+            border: 4px solid transparent;
+            border-radius: 16px;
+            opacity: 0;
+            z-index: 104;
+        }
+        #pain-border.active {
+            animation: painBorder 0.8s ease-out;
+        }
+        @keyframes painBorder {
+            0% {
+                opacity: 0;
+                border-color: transparent;
+                transform: scale(1);
+            }
+            10% {
+                opacity: 1;
+                border-color: #ff0000;
+                border-width: 8px;
+                transform: scale(1.02);
+                box-shadow: 0 0 30px #ff0000, inset 0 0 30px rgba(255,0,0,0.3);
+            }
+            25% {
+                border-color: #ff4400;
+                border-width: 6px;
+                transform: scale(0.99);
+            }
+            40% {
+                opacity: 0.8;
+                border-color: #ff0000;
+                border-width: 5px;
+                transform: scale(1.01);
+                box-shadow: 0 0 20px #ff0000;
+            }
+            60% {
+                opacity: 0.5;
+                border-color: #ff2200;
+                border-width: 3px;
+            }
+            100% {
+                opacity: 0;
+                border-color: transparent;
+                transform: scale(1);
+            }
+        }
+
+        /* Intense screen invert flash */
+        #invert-flash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            opacity: 0;
+            background: #ffffff;
+            z-index: 105;
+            mix-blend-mode: difference;
+        }
+        #invert-flash.active {
+            animation: invertFlash 0.3s ease-out;
+        }
+        @keyframes invertFlash {
+            0% { opacity: 0; }
+            15% { opacity: 1; }
+            30% { opacity: 0; }
+            45% { opacity: 0.7; }
+            60% { opacity: 0; }
+            75% { opacity: 0.3; }
+            100% { opacity: 0; }
+        }
+
+        /* Zoom punch effect on canvas */
+        .zoom-punch {
+            animation: zoomPunch 0.4s ease-out;
+        }
+        @keyframes zoomPunch {
+            0% { transform: scale(1); }
+            15% { transform: scale(1.08); }
+            30% { transform: scale(0.95); }
+            45% { transform: scale(1.03); }
+            60% { transform: scale(0.98); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="title">BEE FIELD</div>
+        <div id="ui">
+            <div class="stat-box">
+                <span class="stat-label">Level</span>
+                <span class="stat-value" id="level-val">1</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">Score</span>
+                <span class="stat-value" id="score-val">0</span>
+            </div>
+            <div class="stat-box lives">
+                <span class="stat-label">Honey</span>
+                <span class="stat-value" id="lives-val">
+                    <span class="life-icon"></span>
+                    <span class="life-icon"></span>
+                    <span class="life-icon"></span>
+                </span>
+            </div>
+        </div>
+        <div id="progress-container">
+            <div id="progress-bar">
+                <div id="progress-fill"></div>
+            </div>
+            <div id="progress-text">
+                <span id="filled">0</span>% <span id="progress-goal">/ 75%</span>
+            </div>
+        </div>
+        <div id="canvas-container">
+            <canvas id="canvas" width="600" height="400"></canvas>
+            <div id="canvas-overlay"></div>
+            <div id="scanlines"></div>
+            <div id="sting-overlay"></div>
+            <div id="sting-flash"></div>
+            <div id="crack-overlay"></div>
+            <div id="chromatic-overlay"></div>
+            <div id="glitch-overlay"></div>
+            <div id="invert-flash"></div>
+            <div id="pain-border"></div>
+        </div>
+        <div id="message">PRESS SPACE TO START</div>
+        <div id="instructions">
+            <span>ARROWS</span> move <span>75%</span> to advance <span>🐝</span> don't get stung!
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const CELL_SIZE = 4;
+        const COLS = canvas.width / CELL_SIZE;
+        const ROWS = canvas.height / CELL_SIZE;
+        const BORDER_SIZE = 5; // cells
+        const WIN_PERCENT = 75;
+
+        // Cell states
+        const EMPTY = 0;
+        const FILLED = 1;
+        const TRAIL = 2;
+        const BORDER = 3;
+
+        // Game state
+        let grid = [];
+        let player = { x: 0, y: 0, dx: 0, dy: 0, inField: false };
+        let enemies = [];
+        let flowers = [];
+        let level = 1;
+        let score = 0;
+        let lives = 3;
+        let filledPercent = 0;
+        let gameRunning = false;
+        let gameOver = false;
+        let playerSpeed = 1;
+        let enemySpeed = 0.8;
+        let beeWingFrame = 0;
+
+        // Sting explosion effect
+        let stingExplosion = null;
+
+        // Colors - grassy field theme
+        const COLORS = {
+            [EMPTY]: '#5A8F3E',      // Lush grass green
+            [FILLED]: '#7CB342',      // Lighter claimed grass
+            [TRAIL]: '#8B5A2B',       // Dirt path brown
+            [BORDER]: '#6B4423',      // Wooden fence
+            player: '#FFFFFF',
+            playerOutline: '#2E7D32',
+            trailGlow: 'rgba(139, 90, 43, 0.4)'
+        };
+
+        // Grass pattern variations
+        const GRASS_SHADES = ['#5A8F3E', '#4E8235', '#52873A', '#5C9140', '#4A7C32'];
+        const FILLED_SHADES = ['#7CB342', '#8BC34A', '#7DB343', '#85BB45', '#73A83C'];
+
+        function initGrid() {
+            grid = [];
+            for (let y = 0; y < ROWS; y++) {
+                grid[y] = [];
+                for (let x = 0; x < COLS; x++) {
+                    // Create border
+                    if (x < BORDER_SIZE || x >= COLS - BORDER_SIZE ||
+                        y < BORDER_SIZE || y >= ROWS - BORDER_SIZE) {
+                        grid[y][x] = BORDER;
+                    } else {
+                        grid[y][x] = EMPTY;
+                    }
+                }
+            }
+            // Generate random flowers
+            initFlowers();
+        }
+
+        function initFlowers() {
+            flowers = [];
+            const flowerCount = 15 + Math.floor(Math.random() * 10);
+            const flowerTypes = ['🌸', '🌼', '🌺', '🌷', '💐', '🌻'];
+
+            for (let i = 0; i < flowerCount; i++) {
+                flowers.push({
+                    x: BORDER_SIZE + 10 + Math.random() * (COLS - 2 * BORDER_SIZE - 20),
+                    y: BORDER_SIZE + 10 + Math.random() * (ROWS - 2 * BORDER_SIZE - 20),
+                    type: flowerTypes[Math.floor(Math.random() * flowerTypes.length)],
+                    size: 8 + Math.random() * 6,
+                    sway: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function initPlayer() {
+            player = {
+                x: Math.floor(COLS / 2),
+                y: BORDER_SIZE - 1,
+                dx: 0,
+                dy: 0,
+                inField: false
+            };
+        }
+
+        function initEnemies(count) {
+            enemies = [];
+            for (let i = 0; i < count; i++) {
+                let x, y;
+                do {
+                    x = BORDER_SIZE + 20 + Math.random() * (COLS - 2 * BORDER_SIZE - 40);
+                    y = BORDER_SIZE + 20 + Math.random() * (ROWS - 2 * BORDER_SIZE - 40);
+                } while (grid[Math.floor(y)][Math.floor(x)] !== EMPTY);
+
+                const angle = Math.random() * Math.PI * 2;
+                enemies.push({
+                    x: x,
+                    y: y,
+                    dx: Math.cos(angle) * enemySpeed,
+                    dy: Math.sin(angle) * enemySpeed,
+                    radius: 6,
+                    wingOffset: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function initLevel(lvl) {
+            level = lvl;
+            initGrid();
+            initPlayer();
+            initEnemies(lvl);
+            calculateFilled();
+            updateUI();
+        }
+
+        function calculateFilled() {
+            let filled = 0;
+            let total = 0;
+            for (let y = BORDER_SIZE; y < ROWS - BORDER_SIZE; y++) {
+                for (let x = BORDER_SIZE; x < COLS - BORDER_SIZE; x++) {
+                    total++;
+                    if (grid[y][x] === FILLED) filled++;
+                }
+            }
+            filledPercent = Math.floor((filled / total) * 100);
+            return filledPercent;
+        }
+
+        function floodFill(startX, startY, target, replacement) {
+            if (grid[startY][startX] !== target) return;
+
+            const stack = [[startX, startY]];
+            const visited = new Set();
+
+            while (stack.length > 0) {
+                const [x, y] = stack.pop();
+                const key = `${x},${y}`;
+
+                if (visited.has(key)) continue;
+                if (x < 0 || x >= COLS || y < 0 || y >= ROWS) continue;
+                if (grid[y][x] !== target) continue;
+
+                visited.add(key);
+                grid[y][x] = replacement;
+
+                stack.push([x + 1, y]);
+                stack.push([x - 1, y]);
+                stack.push([x, y + 1]);
+                stack.push([x, y - 1]);
+            }
+        }
+
+        function fillArea() {
+            // Convert trail to filled
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (grid[y][x] === TRAIL) {
+                        grid[y][x] = FILLED;
+                    }
+                }
+            }
+
+            // Find which regions contain enemies
+            const regionsWithEnemies = new Set();
+
+            // Temporarily mark all empty cells with a region ID
+            let regionId = 100;
+            const regionMap = [];
+            for (let y = 0; y < ROWS; y++) {
+                regionMap[y] = new Array(COLS).fill(0);
+            }
+
+            // Find all empty regions
+            const regions = [];
+            for (let y = BORDER_SIZE; y < ROWS - BORDER_SIZE; y++) {
+                for (let x = BORDER_SIZE; x < COLS - BORDER_SIZE; x++) {
+                    if (grid[y][x] === EMPTY && regionMap[y][x] === 0) {
+                        // Flood fill to find this region
+                        const region = [];
+                        const stack = [[x, y]];
+
+                        while (stack.length > 0) {
+                            const [cx, cy] = stack.pop();
+                            if (cx < BORDER_SIZE || cx >= COLS - BORDER_SIZE ||
+                                cy < BORDER_SIZE || cy >= ROWS - BORDER_SIZE) continue;
+                            if (regionMap[cy][cx] !== 0 || grid[cy][cx] !== EMPTY) continue;
+
+                            regionMap[cy][cx] = regionId;
+                            region.push([cx, cy]);
+
+                            stack.push([cx + 1, cy]);
+                            stack.push([cx - 1, cy]);
+                            stack.push([cx, cy + 1]);
+                            stack.push([cx, cy - 1]);
+                        }
+
+                        if (region.length > 0) {
+                            regions.push({ id: regionId, cells: region });
+                            regionId++;
+                        }
+                    }
+                }
+            }
+
+            // Check which regions contain enemies
+            for (const enemy of enemies) {
+                const ex = Math.floor(enemy.x);
+                const ey = Math.floor(enemy.y);
+                if (ex >= 0 && ex < COLS && ey >= 0 && ey < ROWS) {
+                    const rid = regionMap[ey][ex];
+                    if (rid > 0) {
+                        regionsWithEnemies.add(rid);
+                    }
+                }
+            }
+
+            // Fill regions without enemies
+            let cellsFilled = 0;
+            for (const region of regions) {
+                if (!regionsWithEnemies.has(region.id)) {
+                    for (const [x, y] of region.cells) {
+                        grid[y][x] = FILLED;
+                        cellsFilled++;
+                    }
+                }
+            }
+
+            // Add score for filled cells
+            score += cellsFilled * 10;
+
+            // Visual feedback when filling area
+            if (cellsFilled > 100) {
+                screenFlash();
+            }
+        }
+
+        function clearTrail() {
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (grid[y][x] === TRAIL) {
+                        grid[y][x] = EMPTY;
+                    }
+                }
+            }
+        }
+
+        function loseLife() {
+            // Save position for explosion effect before resetting player
+            const stingX = player.x;
+            const stingY = player.y;
+
+            lives--;
+            clearTrail();
+            initPlayer();
+            updateUI();
+            screenShake();
+            stungEffect(stingX, stingY);
+
+            if (lives <= 0) {
+                gameOver = true;
+                gameRunning = false;
+                setMessage('GAME OVER - THE BEES WON! PRESS SPACE');
+            } else {
+                setMessage(`OUCH! STUNG! ${lives} HONEY LEFT`);
+                setTimeout(() => {
+                    if (gameRunning) setMessage('');
+                }, 2000);
+            }
+        }
+
+        function stungEffect(stingX, stingY) {
+            // Create explosion at sting location
+            stingExplosion = {
+                x: stingX,
+                y: stingY,
+                startTime: Date.now()
+            };
+
+            // Get all elements
+            const container = document.getElementById('canvas-container');
+            const gameContainer = document.getElementById('game-container');
+            const canvas = document.getElementById('canvas');
+            const stingOverlay = document.getElementById('sting-overlay');
+            const stingFlash = document.getElementById('sting-flash');
+            const crackOverlay = document.getElementById('crack-overlay');
+            const chromaticOverlay = document.getElementById('chromatic-overlay');
+            const glitchOverlay = document.getElementById('glitch-overlay');
+            const invertFlash = document.getElementById('invert-flash');
+            const painBorder = document.getElementById('pain-border');
+            const message = document.getElementById('message');
+            const livesBox = document.querySelector('.stat-box.lives');
+
+            // TRIGGER EVERYTHING! MAXIMUM PAIN!
+            container.classList.add('stung', 'violent-shake', 'stung-border');
+            canvas.classList.add('zoom-punch');
+            gameContainer.classList.add('stung-container');
+            stingOverlay.classList.add('active');
+            stingFlash.classList.add('active');
+            crackOverlay.classList.add('active');
+            chromaticOverlay.classList.add('active');
+            glitchOverlay.classList.add('active');
+            invertFlash.classList.add('active');
+            painBorder.classList.add('active');
+            message.classList.add('sting-message');
+            livesBox.classList.add('stung-lives');
+            document.body.classList.add('stung-body');
+
+            // Freeze game briefly for impact
+            const wasRunning = gameRunning;
+            gameRunning = false;
+            setTimeout(() => {
+                if (wasRunning && !gameOver) gameRunning = true;
+            }, 150);
+
+            // Clean up after animation
+            setTimeout(() => {
+                container.classList.remove('stung', 'violent-shake', 'stung-border');
+                canvas.classList.remove('zoom-punch');
+                gameContainer.classList.remove('stung-container');
+                stingOverlay.classList.remove('active');
+                stingFlash.classList.remove('active');
+                crackOverlay.classList.remove('active');
+                chromaticOverlay.classList.remove('active');
+                glitchOverlay.classList.remove('active');
+                invertFlash.classList.remove('active');
+                painBorder.classList.remove('active');
+                message.classList.remove('sting-message');
+                livesBox.classList.remove('stung-lives');
+                document.body.classList.remove('stung-body');
+            }, 800);
+        }
+
+        function checkCollisions() {
+            const px = player.x;
+            const py = player.y;
+
+            // Check if enemy hits trail or player in field
+            for (const enemy of enemies) {
+                const ex = Math.floor(enemy.x);
+                const ey = Math.floor(enemy.y);
+
+                // Check trail collision
+                if (ex >= 0 && ex < COLS && ey >= 0 && ey < ROWS) {
+                    if (grid[ey][ex] === TRAIL) {
+                        loseLife();
+                        return true;
+                    }
+                }
+
+                // Check player collision (when player is in field)
+                if (player.inField) {
+                    const dist = Math.sqrt(
+                        Math.pow(enemy.x - px, 2) + Math.pow(enemy.y - py, 2)
+                    );
+                    if (dist < enemy.radius + 1) {
+                        loseLife();
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        function updatePlayer() {
+            if (player.dx === 0 && player.dy === 0) return;
+
+            const newX = player.x + player.dx;
+            const newY = player.y + player.dy;
+
+            // Bounds check
+            if (newX < 0 || newX >= COLS || newY < 0 || newY >= ROWS) {
+                player.dx = 0;
+                player.dy = 0;
+                return;
+            }
+
+            const currentCell = grid[player.y][player.x];
+            const nextCell = grid[newY][newX];
+
+            // Check if hitting own trail
+            if (nextCell === TRAIL) {
+                loseLife();
+                return;
+            }
+
+            // Moving from safe zone into field
+            if ((currentCell === BORDER || currentCell === FILLED) && nextCell === EMPTY) {
+                player.inField = true;
+            }
+
+            // Moving in field - leave trail on current cell before moving
+            if (player.inField && (currentCell === EMPTY || currentCell === TRAIL)) {
+                grid[player.y][player.x] = TRAIL;
+            }
+
+            // Move player
+            player.x = newX;
+            player.y = newY;
+
+            // Check if returning to safe zone
+            if (player.inField && (nextCell === BORDER || nextCell === FILLED)) {
+                player.inField = false;
+                player.dx = 0;
+                player.dy = 0;
+                fillArea();
+                calculateFilled();
+                updateUI();
+
+                // Check win condition
+                if (filledPercent >= WIN_PERCENT) {
+                    nextLevel();
+                    return;
+                }
+            }
+        }
+
+        function updateEnemies() {
+            for (const enemy of enemies) {
+                let newX = enemy.x + enemy.dx;
+                let newY = enemy.y + enemy.dy;
+
+                // Check multiple points around the enemy for collision
+                const radius = 1.5; // collision radius in cells
+                let bounceX = false;
+                let bounceY = false;
+
+                // Check horizontal movement
+                const testX = enemy.dx > 0 ? newX + radius : newX - radius;
+                const cellX = Math.floor(testX);
+                const cellY = Math.floor(enemy.y);
+
+                if (cellX < BORDER_SIZE || cellX >= COLS - BORDER_SIZE ||
+                    (cellY >= 0 && cellY < ROWS && cellX >= 0 && cellX < COLS &&
+                     grid[cellY][cellX] !== EMPTY)) {
+                    bounceX = true;
+                }
+
+                // Check vertical movement
+                const testY = enemy.dy > 0 ? newY + radius : newY - radius;
+                const cellY2 = Math.floor(testY);
+                const cellX2 = Math.floor(enemy.x);
+
+                if (cellY2 < BORDER_SIZE || cellY2 >= ROWS - BORDER_SIZE ||
+                    (cellY2 >= 0 && cellY2 < ROWS && cellX2 >= 0 && cellX2 < COLS &&
+                     grid[cellY2][cellX2] !== EMPTY)) {
+                    bounceY = true;
+                }
+
+                // Apply bounces
+                if (bounceX) {
+                    enemy.dx = -enemy.dx;
+                    newX = enemy.x;
+                }
+                if (bounceY) {
+                    enemy.dy = -enemy.dy;
+                    newY = enemy.y;
+                }
+
+                // Clamp to valid area
+                const minPos = BORDER_SIZE + radius;
+                const maxX = COLS - BORDER_SIZE - radius;
+                const maxY = ROWS - BORDER_SIZE - radius;
+
+                newX = Math.max(minPos, Math.min(maxX, newX));
+                newY = Math.max(minPos, Math.min(maxY, newY));
+
+                // Extra safety: if somehow in a filled cell, push back
+                const finalCellX = Math.floor(newX);
+                const finalCellY = Math.floor(newY);
+                if (finalCellX >= 0 && finalCellX < COLS &&
+                    finalCellY >= 0 && finalCellY < ROWS &&
+                    grid[finalCellY][finalCellX] !== EMPTY) {
+                    // Don't move, reverse direction
+                    enemy.dx = -enemy.dx;
+                    enemy.dy = -enemy.dy;
+                } else {
+                    enemy.x = newX;
+                    enemy.y = newY;
+                }
+            }
+        }
+
+        function nextLevel() {
+            level++;
+            score += 1000 * level;
+            setMessage(`LEVEL ${level} - +${(1000 * level).toLocaleString()} HONEY BONUS`);
+            screenFlash();
+            levelUpEffect();
+            initLevel(level);
+            setTimeout(() => {
+                if (gameRunning) setMessage('');
+            }, 2000);
+        }
+
+        function drawBee(x, y, enemy) {
+            const px = x * CELL_SIZE;
+            const py = y * CELL_SIZE;
+            const size = enemy.radius;
+
+            // Animate wings
+            beeWingFrame += 0.3;
+            const wingFlap = Math.sin(beeWingFrame + enemy.wingOffset) * 0.5 + 0.5;
+
+            ctx.save();
+            ctx.translate(px, py);
+
+            // Rotate bee based on movement direction
+            const angle = Math.atan2(enemy.dy, enemy.dx);
+            ctx.rotate(angle);
+
+            // Wings (translucent)
+            ctx.fillStyle = 'rgba(200, 220, 255, 0.6)';
+            ctx.beginPath();
+            ctx.ellipse(-2, -size * (0.8 + wingFlap * 0.4), size * 0.6, size * 0.3, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(-2, size * (0.8 + wingFlap * 0.4), size * 0.6, size * 0.3, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Body - yellow base
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, size * 1.2, size * 0.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Black stripes
+            ctx.fillStyle = '#1A1A1A';
+            ctx.fillRect(-size * 0.3, -size * 0.8, size * 0.3, size * 1.6);
+            ctx.fillRect(size * 0.3, -size * 0.8, size * 0.3, size * 1.6);
+
+            // Head
+            ctx.fillStyle = '#1A1A1A';
+            ctx.beginPath();
+            ctx.arc(size * 1.0, 0, size * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eyes
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(size * 1.1, -size * 0.2, size * 0.15, 0, Math.PI * 2);
+            ctx.arc(size * 1.1, size * 0.2, size * 0.15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Stinger
+            ctx.fillStyle = '#1A1A1A';
+            ctx.beginPath();
+            ctx.moveTo(-size * 1.2, 0);
+            ctx.lineTo(-size * 1.6, -size * 0.15);
+            ctx.lineTo(-size * 1.6, size * 0.15);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawPlayer(x, y) {
+            const px = x * CELL_SIZE;
+            const py = y * CELL_SIZE;
+
+            // Draw a little character/farmer
+            ctx.save();
+
+            // Shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+            ctx.beginPath();
+            ctx.ellipse(px, py + 4, 4, 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Body
+            ctx.fillStyle = '#4169E1';
+            ctx.fillRect(px - 3, py - 2, 6, 6);
+
+            // Head
+            ctx.fillStyle = '#FFE4C4';
+            ctx.beginPath();
+            ctx.arc(px, py - 4, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hat
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(px - 4, py - 8, 8, 2);
+            ctx.fillRect(px - 2, py - 10, 4, 3);
+
+            // Highlight when in field
+            if (player.inField) {
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(px, py - 2, 7, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function draw() {
+            // Clear canvas with base grass color
+            ctx.fillStyle = COLORS[EMPTY];
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid with texture variation
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    const cell = grid[y][x];
+                    const px = x * CELL_SIZE;
+                    const py = y * CELL_SIZE;
+
+                    if (cell === EMPTY) {
+                        // Grass texture variation
+                        const shade = GRASS_SHADES[(x * 7 + y * 13) % GRASS_SHADES.length];
+                        ctx.fillStyle = shade;
+                        ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+                    } else if (cell === FILLED) {
+                        // Claimed grass (lighter)
+                        const shade = FILLED_SHADES[(x * 11 + y * 17) % FILLED_SHADES.length];
+                        ctx.fillStyle = shade;
+                        ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+                    } else if (cell === TRAIL) {
+                        ctx.fillStyle = COLORS[TRAIL];
+                        ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+                    } else if (cell === BORDER) {
+                        // Wooden fence pattern
+                        ctx.fillStyle = COLORS[BORDER];
+                        ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+                        // Add some wood grain texture
+                        if ((x + y) % 3 === 0) {
+                            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+                            ctx.fillRect(px, py, CELL_SIZE, 1);
+                        }
+                    }
+                }
+            }
+
+            // Draw flowers (only in empty/filled areas)
+            for (const flower of flowers) {
+                const fx = Math.floor(flower.x);
+                const fy = Math.floor(flower.y);
+                if (fx >= BORDER_SIZE && fx < COLS - BORDER_SIZE &&
+                    fy >= BORDER_SIZE && fy < ROWS - BORDER_SIZE &&
+                    (grid[fy][fx] === EMPTY || grid[fy][fx] === FILLED)) {
+                    ctx.font = `${flower.size}px serif`;
+                    const sway = Math.sin(Date.now() / 1000 + flower.sway) * 2;
+                    ctx.fillText(flower.type, flower.x * CELL_SIZE + sway, flower.y * CELL_SIZE);
+                }
+            }
+
+            // Draw trail with subtle glow
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = COLORS.trailGlow;
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (grid[y][x] === TRAIL) {
+                        ctx.fillStyle = COLORS[TRAIL];
+                        ctx.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                    }
+                }
+            }
+            ctx.shadowBlur = 0;
+
+            // Draw bees
+            for (const enemy of enemies) {
+                drawBee(enemy.x, enemy.y, enemy);
+            }
+
+            // Draw player
+            drawPlayer(player.x, player.y);
+
+            // Draw sting explosion effect
+            if (stingExplosion) {
+                drawStingExplosion();
+            }
+        }
+
+        function drawStingExplosion() {
+            if (!stingExplosion) return;
+
+            const elapsed = Date.now() - stingExplosion.startTime;
+            const duration = 600;
+            const progress = elapsed / duration;
+
+            if (progress >= 1) {
+                stingExplosion = null;
+                return;
+            }
+
+            const x = stingExplosion.x * CELL_SIZE;
+            const y = stingExplosion.y * CELL_SIZE;
+
+            ctx.save();
+
+            // Multiple expanding rings
+            for (let i = 0; i < 4; i++) {
+                const ringProgress = Math.max(0, progress - i * 0.1);
+                if (ringProgress <= 0) continue;
+
+                const maxRadius = 80 + i * 30;
+                const radius = ringProgress * maxRadius;
+                const alpha = (1 - ringProgress) * (1 - i * 0.2);
+
+                // Outer glow
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(255, ${50 + i * 30}, 0, ${alpha * 0.8})`;
+                ctx.lineWidth = 8 - i * 1.5;
+                ctx.stroke();
+
+                // Inner bright ring
+                ctx.beginPath();
+                ctx.arc(x, y, radius * 0.9, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(255, ${100 + i * 40}, ${i * 20}, ${alpha * 0.5})`;
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
+
+            // Central flash
+            if (progress < 0.3) {
+                const flashAlpha = 1 - (progress / 0.3);
+                const flashRadius = 30 + progress * 50;
+
+                // White hot center
+                const gradient = ctx.createRadialGradient(x, y, 0, x, y, flashRadius);
+                gradient.addColorStop(0, `rgba(255, 255, 255, ${flashAlpha})`);
+                gradient.addColorStop(0.3, `rgba(255, 255, 0, ${flashAlpha * 0.8})`);
+                gradient.addColorStop(0.6, `rgba(255, 100, 0, ${flashAlpha * 0.5})`);
+                gradient.addColorStop(1, `rgba(255, 0, 0, 0)`);
+
+                ctx.beginPath();
+                ctx.arc(x, y, flashRadius, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+            }
+
+            // Sparks/particles
+            const sparkCount = 12;
+            for (let i = 0; i < sparkCount; i++) {
+                const angle = (i / sparkCount) * Math.PI * 2 + stingExplosion.startTime * 0.001;
+                const sparkProgress = Math.min(1, progress * 1.5);
+                const distance = sparkProgress * (60 + Math.sin(i * 2.5) * 20);
+                const sparkX = x + Math.cos(angle) * distance;
+                const sparkY = y + Math.sin(angle) * distance;
+                const sparkAlpha = (1 - progress) * 0.9;
+                const sparkSize = (1 - sparkProgress) * 6 + 2;
+
+                ctx.beginPath();
+                ctx.arc(sparkX, sparkY, sparkSize, 0, Math.PI * 2);
+                ctx.fillStyle = i % 2 === 0
+                    ? `rgba(255, 200, 0, ${sparkAlpha})`
+                    : `rgba(255, 100, 0, ${sparkAlpha})`;
+                ctx.fill();
+            }
+
+            // "STING!" text burst
+            if (progress < 0.5) {
+                const textAlpha = 1 - (progress / 0.5);
+                const textScale = 1 + progress * 0.5;
+                ctx.font = `bold ${24 * textScale}px 'Fredoka One', cursive`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // Text shadow/outline
+                ctx.fillStyle = `rgba(0, 0, 0, ${textAlpha * 0.5})`;
+                ctx.fillText('OUCH!', x + 2, y - 40 - progress * 30 + 2);
+
+                // Main text
+                ctx.fillStyle = `rgba(255, 50, 0, ${textAlpha})`;
+                ctx.fillText('OUCH!', x, y - 40 - progress * 30);
+            }
+
+            ctx.restore();
+        }
+
+        function updateUI() {
+            document.getElementById('level-val').textContent = level;
+            document.getElementById('score-val').textContent = score.toLocaleString();
+            document.getElementById('filled').textContent = filledPercent;
+
+            // Update progress bar
+            const progressFill = document.getElementById('progress-fill');
+            progressFill.style.width = Math.min(filledPercent, 100) + '%';
+
+            // Update lives display (honey jars)
+            const livesContainer = document.getElementById('lives-val');
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const lifeIcon = document.createElement('span');
+                lifeIcon.className = 'life-icon' + (i >= lives ? ' lost' : '');
+                livesContainer.appendChild(lifeIcon);
+            }
+        }
+
+        function screenShake() {
+            const container = document.getElementById('canvas-container');
+            container.classList.add('shake');
+            setTimeout(() => container.classList.remove('shake'), 500);
+        }
+
+        function screenFlash() {
+            const container = document.getElementById('canvas-container');
+            container.classList.add('flash');
+            setTimeout(() => container.classList.remove('flash'), 300);
+        }
+
+        function levelUpEffect() {
+            const container = document.getElementById('game-container');
+            container.classList.add('level-up');
+            setTimeout(() => container.classList.remove('level-up'), 600);
+        }
+
+        function setMessage(msg) {
+            document.getElementById('message').textContent = msg;
+        }
+
+        function gameLoop() {
+            if (gameRunning) {
+                // Run multiple updates per frame for smoother, faster gameplay
+                for (let i = 0; i < 2; i++) {
+                    updatePlayer();
+                    if (checkCollisions()) break;
+                }
+                updateEnemies();
+                checkCollisions();
+            }
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            level = 1;
+            score = 0;
+            lives = 3;
+            gameOver = false;
+            gameRunning = true;
+            initLevel(1);
+            setMessage('');
+        }
+
+        // Input handling
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!gameRunning) {
+                    startGame();
+                }
+                return;
+            }
+
+            if (!gameRunning) return;
+
+            switch (e.code) {
+                case 'ArrowUp':
+                    e.preventDefault();
+                    player.dx = 0;
+                    player.dy = -playerSpeed;
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    player.dx = 0;
+                    player.dy = playerSpeed;
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    player.dx = -playerSpeed;
+                    player.dy = 0;
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    player.dx = playerSpeed;
+                    player.dy = 0;
+                    break;
+            }
+        });
+
+        // Stop player when key released (only when in safe zone)
+        document.addEventListener('keyup', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                if (!player.inField) {
+                    player.dx = 0;
+                    player.dy = 0;
+                }
+            }
+        });
+
+        // Initialize
+        initLevel(1);
+        gameLoop();
+    </script>
+</body>
+</html>
